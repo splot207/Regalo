@@ -1,6 +1,6 @@
 # Intercambio de regalos
 
-En línea: https://regalos-familia-splot.vercel.app
+En línea: https://regalos-de-familia.vercel.app
 
 - `index.html`, `estilos.css`, `app.js`: la página.
 - `api/perfiles.js`: guarda y lee los regalos. Los 17 nombres están arriba, en `FAMILIA`.

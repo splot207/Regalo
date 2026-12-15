@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    {
+      "source": "/:ruta*",
+      "has": [{ "type": "host", "value": "regalos-familia-splot.vercel.app" }],
+      "destination": "https://regalos-de-familia.vercel.app/:ruta*",
+      "permanent": false
+    }
+  ]
+}
