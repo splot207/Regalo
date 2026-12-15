@@ -46,21 +46,22 @@ function abrir(...hijos) {
 function ver(id) {
   const p = personas.find((x) => x.id === id);
   if (!p) return;
-  const editar = el('button', { className: 'boton', onclick: () => formulario(p) });
-  if (!p.opciones.length) {
-    editar.textContent = `Soy ${p.nombre}, poner mis regalos`;
-    editar.style.marginTop = '20px';
-    return abrir(p.nombre, el('p', { textContent: 'Todavía no puso sus regalos. Si te tocó, vuelve a mirar más tarde.' }), editar);
-  }
-  editar.textContent = `Soy ${p.nombre}, editar mis regalos`;
-  editar.classList.add('claro');
-  abrir(p.nombre, el('p', { textContent: 'Le gustaría recibir uno de estos. Toca el botón para ir a la tienda.' }),
-    el('ol', { className: 'regalos' }, ...p.opciones.map((o, i) => el('li', {},
-      el(o.link ? 'a' : 'div', o.link ? { href: o.link, target: '_blank', rel: 'noopener noreferrer' } : {},
-        el('span', { className: 'num', textContent: i + 1 }),
-        el('span', {}, el('b', { textContent: o.regalo }), 
-          o.link ? el('u', { textContent: `Comprar en ${new URL(o.link).hostname.replace(/^www\./, '')}` }) : null))))),
-    editar);
+  const hay = p.opciones.length > 0;
+  const fila = (i) => {
+    const o = p.opciones[i];
+    const num = el('span', { className: 'num', textContent: i + 1 });
+    if (!o) return el('li', { className: 'vacio' }, num, el('div', {}, el('b', { textContent: 'Aún sin elegir' })));
+    const ir = (props) => el('a', { href: o.link, target: '_blank', rel: 'noopener noreferrer', ...props });
+    return el('li', {}, num, el('div', {}, el('b', { textContent: o.regalo }),
+      ...(o.link ? [
+        ir({ className: 'url', textContent: o.link }),
+        ir({ className: 'comprar', textContent: `Comprar en ${new URL(o.link).hostname.replace(/^www\./, '')}` }),
+      ] : [el('small', { textContent: 'Sin link' })])));
+  };
+  abrir(p.nombre,
+    el('p', { textContent: hay ? 'Estas son sus opciones de regalo. Toca el link para ir a la página y comprarlo.' : 'Todavía no puso sus regalos. Si te tocó, vuelve a mirar más tarde.' }),
+    el('ol', { className: 'regalos' }, ...[0, 1, 2].map(fila)),
+    el('button', { className: 'boton claro', textContent: hay ? `Soy ${p.nombre}, quiero editarlo` : `Soy ${p.nombre}, quiero poner mis regalos`, onclick: () => formulario(p) }));
 }
 
 function elegir() {
