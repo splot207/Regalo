@@ -52,14 +52,14 @@ function ver(id) {
     editar.style.marginTop = '20px';
     return abrir(p.nombre, el('p', { textContent: 'Todavía no puso sus regalos. Si te tocó, vuelve a mirar más tarde.' }), editar);
   }
-  editar.textContent = `Soy ${p.nombre}, cambiar mis regalos`;
+  editar.textContent = `Soy ${p.nombre}, editar mis regalos`;
   editar.classList.add('claro');
-  abrir(p.nombre, el('p', { textContent: 'Le gustaría recibir uno de estos:' }),
+  abrir(p.nombre, el('p', { textContent: 'Le gustaría recibir uno de estos. Toca el botón para ir a la tienda.' }),
     el('ol', { className: 'regalos' }, ...p.opciones.map((o, i) => el('li', {},
       el(o.link ? 'a' : 'div', o.link ? { href: o.link, target: '_blank', rel: 'noopener noreferrer' } : {},
         el('span', { className: 'num', textContent: i + 1 }),
         el('span', {}, el('b', { textContent: o.regalo }), 
-          o.link ? el('u', { textContent: `Ver en ${new URL(o.link).hostname.replace(/^www\./, '')}` }) : null))))),
+          o.link ? el('u', { textContent: `Comprar en ${new URL(o.link).hostname.replace(/^www\./, '')}` }) : null))))),
     editar);
 }
 
@@ -106,7 +106,7 @@ function formulario(p) {
       const id = p ? p.id : personas.find((x) => !antes.has(x.id))?.id;
       if (id) { memoria.guardar('soy', id); if (clave) memoria.guardar(`clave-${id}`, clave); }
       const n = personas.find((x) => x.id === id)?.opciones.length;
-      abrir('¡Guardado!', el('p', { textContent: n === 3 ? 'Tus 3 regalos ya están en el panel. Ahora abre la caja de la persona que te tocó.' : `Llevas ${n} de 3 regalos. Puedes volver y completar los que faltan.` }),
+      abrir(n ? '¡Guardado!' : 'Lista vacía', el('p', { textContent: !n ? 'Borraste tus regalos. Puedes poner otros cuando quieras.' : n === 3 ? 'Tus 3 regalos ya están en el panel. Ahora abre la caja de la persona que te tocó.' : `Llevas ${n} de 3 regalos. Puedes volver y completar los que faltan.` }),
         el('button', { className: 'boton', textContent: 'Ver el panel', style: 'margin-top:20px', onclick: () => { ventana.close(); $('cajas').scrollIntoView({ behavior: 'smooth' }); } }));
     } catch (e) {
       error.textContent = e.message;

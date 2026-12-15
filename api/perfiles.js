@@ -58,7 +58,6 @@ export default async function handler(req, res) {
       if (crudo && !link) return res.status(400).json({ error: `Revisa el link del regalo ${i + 1}.` });
       opciones.push({ regalo, link });
     }
-    if (!opciones.length) return res.status(400).json({ error: 'Pon al menos un regalo.' });
 
     // Si dos personas guardan a la vez, se vuelve a leer y se reintenta para no pisar a nadie.
     for (let intento = 0; intento < 6; intento++) {
@@ -75,8 +74,11 @@ export default async function handler(req, res) {
       if (actual?.clave && !esMaestra && actual.clave !== cifrar(id, clave)) {
         return res.status(403).json({ error: 'La clave no coincide. Si la olvidaste, avisa por el grupo.' });
       }
+      if (!opciones.length && !actual) return res.status(400).json({ error: 'Pon al menos un regalo.' });
       const nueva = actual?.clave || (clave && !esMaestra ? cifrar(id, clave) : null);
-      datos[id] = { nombre, opciones, clave: nueva };
+      // Guardar todo vacío borra la lista de esa persona.
+      if (opciones.length) datos[id] = { nombre, opciones, clave: nueva };
+      else delete datos[id];
       try {
         await put(ARCHIVO, JSON.stringify(datos), {
           access: 'private', contentType: 'application/json', addRandomSuffix: false,

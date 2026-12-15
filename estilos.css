@@ -82,10 +82,11 @@ dialog h3 { font: 400 2rem/1.1 var(--titulo); color: var(--rojo); padding-right:
 .regalos { margin: 18px 0 22px; display: grid; gap: 12px; }
 .regalos li > * { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 14px; background: #fff; color: inherit; text-decoration: none; }
 .regalos a:hover { box-shadow: 0 0 0 2px var(--rojo); }
-.num { flex: none; width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center; background: var(--rojo); color: #fff; font: 400 1.2rem var(--titulo); }
+.num { flex: none; align-self: flex-start; width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center; background: var(--pino); color: #fff; font: 400 1.2rem var(--titulo); }
 .regalos span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .regalos b { display: block; white-space: pre-line; }
-.regalos u { color: var(--rojo-oscuro); font-size: .94rem; }
+.regalos u { display: inline-block; margin-top: 8px; padding: 8px 14px; border-radius: 10px; background: var(--rojo); color: #fff; font-weight: 700; font-size: .94rem; text-decoration: none; }
+.regalos a:hover u { background: var(--rojo-oscuro); }
 fieldset { border: 0; margin: 18px 0 0; padding: 16px; background: #fff; border-radius: 14px; min-width: 0; }
 legend { float: left; width: 100%; font: 400 1.2rem var(--titulo); color: var(--pino); margin-bottom: 4px; }
 label { display: block; clear: both; font-weight: 600; font-size: .95rem; margin-top: 10px; }
