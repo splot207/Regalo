@@ -1,9 +1,25 @@
 {
   "redirects": [
     {
-      "source": "/:ruta*",
-      "has": [{ "type": "host", "value": "regalos-familia-splot.vercel.app" }],
-      "destination": "https://regalos-de-familia.vercel.app/:ruta*",
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "regalos-familia-splot.vercel.app"
+        }
+      ],
+      "destination": "https://regalos-de-familia.vercel.app/",
+      "permanent": false
+    },
+    {
+      "source": "/:ruta(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "regalos-familia-splot.vercel.app"
+        }
+      ],
+      "destination": "https://regalos-de-familia.vercel.app/:ruta",
       "permanent": false
     }
   ]
