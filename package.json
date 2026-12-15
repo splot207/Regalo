@@ -1,0 +1,9 @@
+{
+  "name": "intercambio-navidad",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/blob": "^2.3.0",
+    "write-excel-file": "^4.1.17"
+  }
+}

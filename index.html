@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intercambio de regalos de la familia</title>
+<meta name="description" content="Toca tu nombre, pon tus 3 regalos y mira qué quiere la persona que te tocó.">
+<meta property="og:title" content="Intercambio de regalos de la familia 🎁">
+<meta property="og:description" content="Toca tu nombre, pon tus 3 regalos y mira qué quiere la persona que te tocó.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0e4636">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<div class="nieve" id="nieve" aria-hidden="true"></div>
+<svg class="luces" id="luces" aria-hidden="true"></svg>
+
+<header>
+  <h1>Intercambio de regalos</h1>
+  <p>Toca tu nombre y pon 3 regalos que te gustarían. Después abre la caja de la persona que te tocó.</p>
+  <div class="acciones">
+    <button class="boton" id="poner">Poner mis 3 regalos</button>
+    <a class="boton claro" id="compartir" target="_blank" rel="noopener">Compartir por WhatsApp</a>
+  </div>
+</header>
+
+<main>
+  <div class="barra">
+    <h2>La familia</h2>
+    <p id="avance" role="status">Cargando…</p>
+  </div>
+  <ul class="cajas" id="cajas"></ul>
+  <p class="pie">¿Falta alguien? <button class="enlace" id="agregar">Agregar a una persona</button></p>
+  <p class="pie excel"><a class="boton claro" href="/api/excel">Descargar todo en Excel</a></p>
+</main>
+
+<dialog id="ventana" aria-labelledby="titulo">
+  <button class="cerrar" id="cerrar" aria-label="Cerrar">×</button>
+  <div id="contenido"></div>
+</dialog>
+
+<svg hidden>
+  <symbol id="lazo" viewBox="0 0 120 60">
+    <path d="M60 34C42 4 12-2 8 14s26 26 52 20Z"/><path d="M60 34C78 4 108-2 112 14S86 40 60 34Z"/>
+    <path d="M56 34 36 58l12-2 14-20Zm8 0 20 24-12-2-14-20Z"/><circle cx="60" cy="32" r="9" class="nudo"/>
+  </symbol>
+</svg>
+<script src="app.js"></script>
+</body>
+</html>
