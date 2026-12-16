@@ -8,6 +8,7 @@ function el(tag, props = {}, ...hijos) {
   e.append(...hijos.filter((h) => h != null));
   return e;
 }
+const tienda = (link) => new URL(link).hostname.replace(/^www\./, '');
 const memoria = {
   leer: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
   guardar: (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin memoria en este navegador */ } },
@@ -52,10 +53,10 @@ function ver(id) {
     const num = el('span', { className: 'num', textContent: i + 1 });
     if (!o) return el('li', { className: 'vacio' }, num, el('div', {}, el('b', { textContent: 'Aún sin elegir' })));
     const ir = (props) => el('a', { href: o.link, target: '_blank', rel: 'noopener noreferrer', ...props });
-    return el('li', {}, num, el('div', {}, el('b', { textContent: o.regalo }),
+    return el('li', {}, num, el('div', {}, el('b', { textContent: o.regalo || `Regalo de ${tienda(o.link)}` }),
       ...(o.link ? [
         ir({ className: 'url', textContent: o.link }),
-        ir({ className: 'comprar', textContent: `Comprar en ${new URL(o.link).hostname.replace(/^www\./, '')}` }),
+        ir({ className: 'comprar', textContent: `Comprar en ${tienda(o.link)}` }),
       ] : [el('small', { textContent: 'Sin link' })])));
   };
   abrir(p.nombre,
@@ -79,22 +80,29 @@ function formulario(p) {
   const error = el('p', { className: 'error', role: 'alert' });
   const guardar = el('button', { className: 'boton', textContent: 'Guardar mis regalos' });
   const ejemplos = ['Ej.: zapatillas blancas, talla 38', 'Ej.: polera azul, talla M', 'Ej.: un perfume dulce'];
+  // Si el celular recarga la página al ir a copiar un link, lo escrito se recupera (2 horas).
+  const llave = `borrador-${p ? p.id : 'nuevo'}`;
+  let borrador = null;
+  try { borrador = JSON.parse(memoria.leer(llave) || 'null'); } catch { /* borrador dañado */ }
+  if (borrador && Date.now() - borrador.hora > 72e5) borrador = null;
   const f = el('form', { noValidate: true },
-    p ? null : campo('Nombre', '', { name: 'nombre', maxLength: 30, autocomplete: 'off' }),
+    p ? null : campo('Nombre', '', { name: 'nombre', value: borrador?.nombre || '', maxLength: 30, autocomplete: 'off' }),
     ...[0, 1, 2].map((i) => {
-      const o = p?.opciones[i] || {};
+      const o = borrador?.opciones[i] || p?.opciones[i] || {};
       return el('fieldset', {}, el('legend', { textContent: `Regalo ${i + 1}` }),
-        campo('Escribe qué regalo quieres', '', { name: `regalo${i}`, value: o.regalo || '', maxLength: 300, rows: 3, placeholder: ejemplos[i] }, 'textarea'),
-        campo('Link', '(opcional)', { name: `link${i}`, value: o.link || '', inputMode: 'url', placeholder: 'Pega aquí el link de la tienda', autocomplete: 'off', autocapitalize: 'off' }));
+        campo('Link del regalo', '', { name: `link${i}`, value: o.link || '', placeholder: 'Pega aquí el link de la tienda', autocomplete: 'off', autocapitalize: 'off', spellcheck: false }),
+        campo('Texto', '(opcional)', { name: `regalo${i}`, value: o.regalo || '', rows: 2, placeholder: ejemplos[i] }, 'textarea'));
     }),
     p?.protegido
       ? campo('Tu clave', '(la que creaste al guardar)', { name: 'clave', type: 'password', value: memoria.leer(`clave-${p.id}`), maxLength: 40, autocomplete: 'off' })
       : campo('Crea una clave', '(opcional, para que nadie cambie tus regalos)', { name: 'clave', maxLength: 40, autocomplete: 'off' }),
     error, guardar);
 
+  const v = (k) => f.elements[k].value.trim();
+  const opciones = () => [0, 1, 2].map((i) => ({ regalo: v(`regalo${i}`), link: v(`link${i}`) }));
+  f.oninput = () => memoria.guardar(llave, JSON.stringify({ hora: Date.now(), nombre: p ? '' : v('nombre'), opciones: opciones() }));
   f.onsubmit = async (ev) => {
     ev.preventDefault();
-    const v = (k) => f.elements[k].value.trim();
     const nombre = p ? p.nombre : v('nombre'), clave = v('clave');
     error.textContent = '';
     guardar.disabled = true; guardar.textContent = 'Guardando…';
@@ -102,8 +110,9 @@ function formulario(p) {
       const antes = new Set(personas.map((x) => x.id));
       await pedir({
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre, clave, nuevo: !p, opciones: [0, 1, 2].map((i) => ({ regalo: v(`regalo${i}`), link: v(`link${i}`) })) }),
+        body: JSON.stringify({ nombre, clave, nuevo: !p, opciones: opciones() }),
       });
+      memoria.guardar(llave, '');
       const id = p ? p.id : personas.find((x) => !antes.has(x.id))?.id;
       if (id) { memoria.guardar('soy', id); if (clave) memoria.guardar(`clave-${id}`, clave); }
       const n = personas.find((x) => x.id === id)?.opciones.length;
@@ -117,7 +126,7 @@ function formulario(p) {
   const otro = p && memoria.leer('soy') === p.id
     ? el('button', { className: 'enlace', textContent: `No soy ${p.nombre}`, onclick: () => { memoria.guardar('soy', ''); elegir(); } }) : null;
   abrir(p ? `Los regalos de ${p.nombre}` : 'Agregar a una persona',
-    ...[el('p', { textContent: 'Escribe cada regalo con su talla o color. Si lo viste en una tienda, pega también el link.' }), otro, f].filter(Boolean));
+    ...[el('p', { textContent: 'Pega el link de cada regalo. El texto es opcional: sirve para la talla, el color, o si no tienes link.' }), otro, f].filter(Boolean));
 }
 
 // Guirnalda de luces del ancho de la pantalla

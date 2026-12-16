@@ -12,14 +12,14 @@
       "permanent": false
     },
     {
-      "source": "/:ruta(.*)",
+      "source": "/index.html",
       "has": [
         {
           "type": "host",
           "value": "regalos-familia-splot.vercel.app"
         }
       ],
-      "destination": "https://regalos-de-familia.vercel.app/:ruta",
+      "destination": "https://regalos-de-familia.vercel.app/",
       "permanent": false
     }
   ]

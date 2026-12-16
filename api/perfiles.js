@@ -17,7 +17,7 @@ export async function leer() {
 
 // Acepta el texto completo que copian las tiendas y se queda con el link.
 function limpiarLink(v) {
-  const t = texto(v, 3000);
+  const t = texto(v, 8000);
   const m = t.match(/https?:\/\/\S+/i) || t.match(/(?:www\.)?[\w-]+(?:\.[\w-]+)+\S*/i);
   if (!m) return '';
   try {
@@ -50,13 +50,16 @@ export default async function handler(req, res) {
     if (!id) return res.status(400).json({ error: 'Falta el nombre.' });
 
     const opciones = [];
-    for (const [i, o] of (Array.isArray(b.opciones) ? b.opciones.slice(0, 3) : []).entries()) {
-      const regalo = texto(o?.regalo, 300), crudo = texto(o?.link, 3000);
-      if (!regalo && !crudo) continue;
-      const link = limpiarLink(crudo);
-      if (!regalo) return res.status(400).json({ error: `Escribe qué es el regalo ${i + 1}.` });
-      if (crudo && !link) return res.status(400).json({ error: `Revisa el link del regalo ${i + 1}.` });
-      opciones.push({ regalo, link });
+    for (const o of Array.isArray(b.opciones) ? b.opciones.slice(0, 3) : []) {
+      let regalo = texto(o?.regalo, 8000);
+      const crudo = texto(o?.link, 8000);
+      let link = limpiarLink(crudo);
+      // Basta con el link o con el texto. Nada de lo escrito bloquea el guardado.
+      if (crudo && !link) regalo = [regalo, crudo].filter(Boolean).join('\n');
+      const enTexto = regalo.match(/https?:\/\/\S+/i)?.[0];
+      if (!link && enTexto && (link = limpiarLink(enTexto))) regalo = regalo.replace(enTexto, '').trim();
+      regalo = texto(regalo, 300);
+      if (regalo || link) opciones.push({ regalo, link });
     }
 
     // Si dos personas guardan a la vez, se vuelve a leer y se reintenta para no pisar a nadie.
@@ -74,7 +77,7 @@ export default async function handler(req, res) {
       if (actual?.clave && !esMaestra && actual.clave !== cifrar(id, clave)) {
         return res.status(403).json({ error: 'La clave no coincide. Si la olvidaste, avisa por el grupo.' });
       }
-      if (!opciones.length && !actual) return res.status(400).json({ error: 'Pon al menos un regalo.' });
+      if (!opciones.length && !actual) return res.status(400).json({ error: 'Pon al menos un regalo: el link o el texto.' });
       const nueva = actual?.clave || (clave && !esMaestra ? cifrar(id, clave) : null);
       // Guardar todo vacío borra la lista de esa persona.
       if (opciones.length) datos[id] = { nombre, opciones, clave: nueva };
