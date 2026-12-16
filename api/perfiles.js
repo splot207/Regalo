@@ -10,9 +10,10 @@ const cifrar = (id, clave) => createHash('sha256').update(`${id}:${clave}`).dige
 const texto = (v, max) => String(v ?? '').trim().slice(0, max);
 
 export async function leer() {
-  const r = await get(ARCHIVO, { access: 'private', useCache: false });
+  const r = await get(ARCHIVO, { access: 'private', useCache: false, headers: { 'accept-encoding': 'identity' } });
   if (!r) return { datos: {}, etag: null };
-  return { datos: await new Response(r.stream).json(), etag: r.blob.etag };
+  // Si el archivo llega comprimido, su versión trae el prefijo W/ y put() no la reconoce.
+  return { datos: await new Response(r.stream).json(), etag: r.blob.etag.replace(/^W\//, '') };
 }
 
 // Acepta el texto completo que copian las tiendas y se queda con el link.
