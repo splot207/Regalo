@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import { leerPrecio, numero } from './leer-precio.js';
 import { leerTodo, leerUno, cuantos, guardarUno, borrarUno } from './almacen.js';
 import { createHash } from 'node:crypto';
@@ -45,11 +46,15 @@ async function respaldar(personas, quien) {
   const resumen = yo?.opciones.length ? yo.opciones.map((o) => [o.regalo, o.precio && `S/ ${o.precio}`, o.link].filter(Boolean).join(' · ')).join(' | ') : 'Borró su lista';
   try {
     const r = await fetch(url, {
-      method: 'POST', redirect: 'follow', signal: AbortSignal.timeout(8000),
+      method: 'POST', redirect: 'follow', signal: AbortSignal.timeout(45000),
       headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ clave: process.env.RESPALDO_CLAVE, quien, resumen, filas }),
+      body: JSON.stringify({
+        clave: process.env.RESPALDO_CLAVE, quien, resumen, filas, hora: Date.now(),
+        fecha: new Date().toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'medium' }),
+      }),
     });
-    if ((await r.text()).trim() !== 'ok') console.error('Respaldo rechazado');
+    const t = (await r.text()).trim();
+    if (t !== 'ok' && t !== 'viejo') console.error('Respaldo no aceptado:', t.slice(0, 80));
   } catch (e) {
     console.error('Respaldo no llegó:', e.message);
   }
@@ -98,7 +103,8 @@ export default async function handler(req, res) {
     if (opciones.length) await guardarUno(id, { nombre, opciones, clave: nueva });
     else await borrarUno(id);
     const personas = panel(await leerTodo());
-    await respaldar(personas, nombre);
+    // El respaldo sigue en segundo plano: la persona no tiene que esperarlo.
+    waitUntil(respaldar(personas, nombre));
     return res.status(200).json({ personas });
   } catch (e) {
     console.error(e);
