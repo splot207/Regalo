@@ -35,6 +35,26 @@ export function panel(datos) {
   }));
 }
 
+// Copia todo en la hoja de Google Drive de Splot. Si falla, el guardado sigue igual.
+async function respaldar(personas, quien) {
+  const url = process.env.RESPALDO_URL;
+  if (!url) return;
+  const filas = [['Nombre', 'Regalo 1', 'Precio 1', 'Link 1', 'Regalo 2', 'Precio 2', 'Link 2', 'Regalo 3', 'Precio 3', 'Link 3']];
+  for (const p of personas) filas.push([p.nombre, ...[0, 1, 2].flatMap((i) => [p.opciones[i]?.regalo || '', p.opciones[i]?.precio ?? '', p.opciones[i]?.link || ''])]);
+  const yo = personas.find((p) => p.nombre === quien);
+  const resumen = yo?.opciones.length ? yo.opciones.map((o) => [o.regalo, o.precio && `S/ ${o.precio}`, o.link].filter(Boolean).join(' · ')).join(' | ') : 'Borró su lista';
+  try {
+    const r = await fetch(url, {
+      method: 'POST', redirect: 'follow', signal: AbortSignal.timeout(8000),
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ clave: process.env.RESPALDO_CLAVE, quien, resumen, filas }),
+    });
+    if ((await r.text()).trim() !== 'ok') console.error('Respaldo rechazado');
+  } catch (e) {
+    console.error('Respaldo no llegó:', e.message);
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   try {
@@ -77,7 +97,9 @@ export default async function handler(req, res) {
     // Guardar todo vacío borra la lista de esa persona.
     if (opciones.length) await guardarUno(id, { nombre, opciones, clave: nueva });
     else await borrarUno(id);
-    return res.status(200).json({ personas: panel(await leerTodo()) });
+    const personas = panel(await leerTodo());
+    await respaldar(personas, nombre);
+    return res.status(200).json({ personas });
   } catch (e) {
     console.error(e);
     return res.status(500).json({ error: 'No se pudo conectar. Intenta de nuevo en un momento.' });
