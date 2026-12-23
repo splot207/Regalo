@@ -9,6 +9,14 @@ function el(tag, props = {}, ...hijos) {
   return e;
 }
 const tienda = (link) => new URL(link).hostname.replace(/^www\./, '');
+// Presupuesto del intercambio: de S/ 30 a S/ 50.
+const nivel = (p) => (p > 50 ? 'rojo' : p > 40 ? 'naranja' : 'verde');
+const notaPrecio = { verde: 'Dentro del presupuesto', naranja: 'Cerca del máximo', rojo: 'Pasa el máximo de S/ 50' };
+const soles = (p) => `S/ ${Number.isInteger(p) ? p : p.toFixed(2)}`;
+function etiqueta(p) {
+  if (!p) return null;
+  return el('span', { className: `precio ${nivel(p)}`, textContent: soles(p), title: notaPrecio[nivel(p)] });
+}
 const memoria = {
   leer: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
   guardar: (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin memoria en este navegador */ } },
@@ -53,7 +61,7 @@ function ver(id) {
     const num = el('span', { className: 'num', textContent: i + 1 });
     if (!o) return el('li', { className: 'vacio' }, num, el('div', {}, el('b', { textContent: 'Aún sin elegir' })));
     const ir = (props) => el('a', { href: o.link, target: '_blank', rel: 'noopener noreferrer', ...props });
-    return el('li', {}, num, el('div', {}, el('b', { textContent: o.regalo || `Regalo de ${tienda(o.link)}` }),
+    return el('li', {}, num, el('div', {}, el('b', { textContent: o.regalo || `Regalo de ${tienda(o.link)}` }), etiqueta(o.precio),
       ...(o.link ? [
         ir({ className: 'url', textContent: o.link }),
         ir({ className: 'comprar', textContent: `Comprar en ${tienda(o.link)}` }),
@@ -91,7 +99,9 @@ function formulario(p) {
       const o = borrador?.opciones[i] || p?.opciones[i] || {};
       return el('fieldset', {}, el('legend', { textContent: `Regalo ${i + 1}` }),
         campo('Link del regalo', '', { name: `link${i}`, value: o.link || '', placeholder: 'Pega aquí el link de la tienda', autocomplete: 'off', autocapitalize: 'off', spellcheck: false }),
-        campo('Texto', '(opcional)', { name: `regalo${i}`, value: o.regalo || '', rows: 2, placeholder: ejemplos[i] }, 'textarea'));
+        campo('Texto', '(opcional)', { name: `regalo${i}`, value: o.regalo || '', rows: 2, placeholder: ejemplos[i] }, 'textarea'),
+        campo('Precio en soles', '(se llena solo si la tienda lo muestra)', { name: `precio${i}`, value: o.precio || '', inputMode: 'decimal', placeholder: 'Ej.: 35', autocomplete: 'off' }),
+        el('p', { className: 'vista', id: `vista${i}` }));
     }),
     p?.protegido
       ? campo('Tu clave', '(la que creaste al guardar)', { name: 'clave', type: 'password', value: memoria.leer(`clave-${p.id}`), maxLength: 40, autocomplete: 'off' })
@@ -99,7 +109,32 @@ function formulario(p) {
     error, guardar);
 
   const v = (k) => f.elements[k].value.trim();
-  const opciones = () => [0, 1, 2].map((i) => ({ regalo: v(`regalo${i}`), link: v(`link${i}`) }));
+  const opciones = () => [0, 1, 2].map((i) => ({ regalo: v(`regalo${i}`), link: v(`link${i}`), precio: v(`precio${i}`) }));
+  // Vista previa del precio con su color.
+  const vista = (i, aviso) => {
+    const p = Number(v(`precio${i}`).replace(',', '.').replace(/[^\d.]/g, ''));
+    const caja = f.querySelector(`#vista${i}`);
+    caja.replaceChildren(...(p > 0 ? [etiqueta(p), ` ${notaPrecio[nivel(p)]}`] : aviso ? [aviso] : []));
+  };
+  const buscando = {};
+  const buscarPrecio = async (i) => {
+    const link = v(`link${i}`).match(/https?:\/\/\S+/i)?.[0];
+    if (!link || buscando[i] === link) return;
+    buscando[i] = link;
+    vista(i, 'Buscando el precio…');
+    try {
+      const { precio } = await (await fetch(`/api/precio?url=${encodeURIComponent(link)}`)).json();
+      if (buscando[i] !== link) return;
+      if (precio) { f.elements[`precio${i}`].value = precio; f.oninput(); }
+      vista(i, precio ? null : 'No pude leer el precio de esa tienda. Escríbelo tú.');
+    } catch { vista(i, 'No pude leer el precio. Escríbelo tú.'); }
+  };
+  const espera = {};
+  f.addEventListener('input', (ev) => {
+    const i = ev.target.name?.match(/^(link|precio)(\d)$/);
+    if (i?.[1] === 'precio') vista(i[2]);
+    if (i?.[1] === 'link') { clearTimeout(espera[i[2]]); espera[i[2]] = setTimeout(() => buscarPrecio(i[2]), 700); }
+  });
   f.oninput = () => memoria.guardar(llave, JSON.stringify({ hora: Date.now(), nombre: p ? '' : v('nombre'), opciones: opciones() }));
   f.onsubmit = async (ev) => {
     ev.preventDefault();
@@ -123,10 +158,11 @@ function formulario(p) {
       guardar.disabled = false; guardar.textContent = 'Guardar mis regalos';
     }
   };
+  setTimeout(() => [0, 1, 2].forEach((i) => vista(i)));
   const otro = p && memoria.leer('soy') === p.id
     ? el('button', { className: 'enlace', textContent: `No soy ${p.nombre}`, onclick: () => { memoria.guardar('soy', ''); elegir(); } }) : null;
   abrir(p ? `Los regalos de ${p.nombre}` : 'Agregar a una persona',
-    ...[el('p', { textContent: 'Pega el link de cada regalo. El texto es opcional: sirve para la talla, el color, o si no tienes link.' }), otro, f].filter(Boolean));
+    ...[el('p', { textContent: 'Pega el link de cada regalo. El texto es opcional. El regalo es de S/ 30 a S/ 50.' }), otro, f].filter(Boolean));
 }
 
 // Guirnalda de luces del ancho de la pantalla

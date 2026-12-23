@@ -9,15 +9,15 @@ export default async function handler(req, res) {
   try {
     const personas = panel((await leer()).datos);
     const filas = [
-      ['Nombre', 'Regalo 1', 'Link 1', 'Regalo 2', 'Link 2', 'Regalo 3', 'Link 3'].map(titulo),
+      ['Nombre', 'Regalo 1', 'Precio 1', 'Link 1', 'Regalo 2', 'Precio 2', 'Link 2', 'Regalo 3', 'Precio 3', 'Link 3'].map(titulo),
       ...personas.map((p) => [
         celda(p.nombre, { fontWeight: 'bold' }),
-        ...[0, 1, 2].flatMap((i) => [celda(p.opciones[i]?.regalo), celda(p.opciones[i]?.link)]),
+        ...[0, 1, 2].flatMap((i) => [celda(p.opciones[i]?.regalo), p.opciones[i]?.precio ? { value: p.opciones[i].precio, type: Number, format: '"S/" 0.00' } : null, celda(p.opciones[i]?.link)]),
       ]),
     ];
     const archivo = await writeExcelFile(filas, {
       sheet: 'Regalos', stickyRowsCount: 1, stickyColumnsCount: 1,
-      columns: [{ width: 16 }, ...[0, 1, 2].flatMap(() => [{ width: 32 }, { width: 40 }])],
+      columns: [{ width: 16 }, ...[0, 1, 2].flatMap(() => [{ width: 32 }, { width: 11 }, { width: 40 }])],
     }).toBuffer();
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
